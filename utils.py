@@ -112,7 +112,15 @@ def estimate_param(data):
     dinvs = matrix_power(sqrtcov, -1)
     return dm, dinvs
 
-def ic_finite_sample(data = None, data_path = '.', method = 'perm', n1 = 1000, n2 = 1000, n3 = 3000, nrep = 1000, alpha = 0.05, stat_type = 'no-thr', sharp = False, inner_boot = False, inner_rep = 1000, seed = 1123):
+def estimate_param_alternative(data):
+    dm = np.mean(data, axis=0)
+    dcov = np.cov(data, rowvar=False)
+    eigvals, eigvecs = np.linalg.eigh(dcov)
+    eigvals = np.maximum(eigvals, 1e-10)
+    dinvs = eigvecs @ np.diag(eigvals ** -0.5) @ eigvecs.T
+    return dm, dinvs
+
+def ic_finite_sample(data = None, data_path = '.', method = 'perm', n1 = 1000, n2 = 1000, n3 = 3000, nrep = 1000, alpha = 0.05, stat_type = 'no-thr', sharp = False, inner_boot = False, inner_rep = 1000, rob = False, seed = 1123):
     assert method in ['perm', 'boot'], "Method must be either 'perm' or 'boot'"
     if data is None:
         data = np.load(data_path)
@@ -129,9 +137,13 @@ def ic_finite_sample(data = None, data_path = '.', method = 'perm', n1 = 1000, n
             boot_indices = rng.integers(0, n, size=n)
             data_perm = data[boot_indices]
         data1 = data_perm[:n1, :]
-        dm, dinvs = estimate_param(data1)
         remaining = data_perm[n1:, :]
-        rstd = (remaining - dm) @ dinvs
+        if rob:
+            dm, dinvs = estimate_param_alternative(data1)
+            rstd = np.real((remaining - dm) @ dinvs)
+        else:
+            dm, dinvs = estimate_param(data1)
+            rstd = (remaining - dm) @ dinvs
         stats = compute_stats(data = rstd, stat_type = stat_type, sharp = sharp)
         q[rep] = np.quantile(stats[:n2], 1 - alpha)
         if inner_boot:
@@ -143,7 +155,7 @@ def ic_finite_sample(data = None, data_path = '.', method = 'perm', n1 = 1000, n
             arls[rep] = n3 / nout if nout > 0 else np.inf
     return q, arls
 
-def oc_finite_sample(data_ic = None, data_oc = None, data_ic_path = '.', data_oc_path = '.', n1 = 1000, n2 = 1000, n3 = 3000, nrep = 1000, alpha = 0.05, stat_type = 'no-thr', sharp = False, seed = 1123):
+def oc_finite_sample(data_ic = None, data_oc = None, data_ic_path = '.', data_oc_path = '.', n1 = 1000, n2 = 1000, n3 = 3000, nrep = 1000, alpha = 0.05, stat_type = 'no-thr', sharp = False, rob = False, seed = 1123):
     if data_ic is None:
         data_ic = np.load(data_ic_path)
     if data_oc is None:
@@ -159,9 +171,13 @@ def oc_finite_sample(data_ic = None, data_oc = None, data_ic_path = '.', data_oc
         perm_indices = rng.permutation(n_ic)[:n1 + n2]
         data_perm = data_ic[perm_indices]
         data1 = data_perm[:n1, :]
-        dm, dinvs = estimate_param(data1)
         remaining = data_perm[n1:, :]
-        rstd = (remaining - dm) @ dinvs
+        if rob:
+            dm, dinvs = estimate_param_alternative(data1)
+            rstd = np.real((remaining - dm) @ dinvs)
+        else:
+            dm, dinvs = estimate_param(data1)
+            rstd = (remaining - dm) @ dinvs
         stats_ic = compute_stats(data = rstd, stat_type = stat_type, sharp = sharp)
         q[rep] = np.quantile(stats_ic, 1 - alpha)
         rstd_oc = (data_oc - dm) @ dinvs
@@ -183,11 +199,11 @@ def load_method_data(folder, rank, init=0):
         return np.vstack((train, ic, valid))
     return np.vstack((train, ic))
 
-def compute_arl_ic(data, method, n1, n2, n3, nrep, stat_type, sharp):
+def compute_arl_ic(data, method, n1, n2, n3, nrep, stat_type, sharp, rob=False):
     """Compute ARL output."""
     _, arl_output = ic_finite_sample(
         data=data, method=method, n1=n1, n2=n2, n3=n3, 
-        nrep=nrep, inner_boot=False, stat_type=stat_type, sharp=sharp
+        nrep=nrep, inner_boot=False, stat_type=stat_type, sharp=sharp, rob=rob
     )
     mean_arl = np.round(np.mean(arl_output), 2)
     std_arl = np.round(np.std(arl_output), 2)
@@ -205,13 +221,13 @@ def compute_hm_rank(folder, level=0.95):
         howmany_train[i] = np.argmax(cumsum >= level) + 1
     return int(np.max(np.quantile(howmany_train, [0.0, 0.25, 0.5, 0.75, 1.0])))
 
-def compute_arl_oc(folder, labels, data_ic, rank, init, n1, n2, n3, nrep, stat_type, sharp):
+def compute_arl_oc(folder, labels, data_ic, rank, init, n1, n2, n3, nrep, stat_type, sharp, rob=False):
     """Compute ARL for labels."""
     results = {}
     for label in labels:
         data_oc = np.load(os.path.join(folder, f'{label}.npy'))[:,init:rank]
         _, arl_output = oc_finite_sample(data_ic=data_ic, data_oc=data_oc, n1=n1, n2=n2, n3=n3, 
-            nrep=nrep, stat_type=stat_type, sharp=sharp)
+            nrep=nrep, stat_type=stat_type, sharp=sharp, rob=rob)
         mean_arl = np.round(np.mean(arl_output), 2)
         std_arl = np.round(np.std(arl_output), 2)
         results[label] = (mean_arl, std_arl)

@@ -29,6 +29,12 @@ if __name__ == '__main__':
     data = load_method_data(subfolder_gl, rank=101, init=1)[:n1 + n2 + n3, :]
     mean_arl, std_arl = compute_arl_ic(data, method, n1, n2, n3, nrep, stat_type, sharp)
     print(f"{'GL':10s} & {mean_arl:.2f} ({std_arl:.2f}) \\\\")
+
+    # HKS
+    subfolder_hks = os.path.join(folder_benchmark, 'hks')
+    data = load_method_data(subfolder_hks, rank=100, init=0)[:n1 + n2 + n3, :]
+    mean_arl, std_arl = compute_arl_ic(data, method, n1, n2, n3, nrep, stat_type, sharp, rob=True)
+    print(f"{'HKS':10s} & {mean_arl:.2f} ({std_arl:.2f}) \\\\")
     
     # RFM-RL
     folder_rl = os.path.join(folder_data, 'bunny', 'out-rl')

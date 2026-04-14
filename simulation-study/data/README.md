@@ -6,7 +6,7 @@ Precomputed feature vectors from the **feature learning** step related to the ma
 
 - `bunny/` — Stanford Bunny 3D model experiments
   - `out-heat/`, `out-rl/` — RFM-HM and RFM-RL feature vectors
-  - `out-benchmarks/` — Benchmark methods (`gl`, `isomap`, `lle`, `tsne`)  
+  - `out-benchmarks/` — Benchmark methods (`gl`, `isomap`, `lle`, `tsne`, `hks`)  
 
 - `valve/` — Aortic valve experiments
   - `01/`, `03/` — Two noise levels  

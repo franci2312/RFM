@@ -4,9 +4,9 @@ Implementation of RFM methods (**RFM-RL** &amp; **RFM-HM**) for monitoring unstr
 
 ## About
 
-RFM methods are described in the paper *"Registration-Free Monitoring of Unstructured Point Cloud Data via Intrinsic Geometrical Properties"* by [Mariafrancesca Patalano](https://github.com/franci2312), Giovanna Capizzi and Kamran Paynabar.
+RFM methods are described in the article *"Registration-Free Monitoring of Unstructured Point Cloud Data via Intrinsic Geometrical Properties"* by Mariafrancesca Patalano, Giovanna Capizzi and Kamran Paynabar, published in [Technometrics](https://www.tandfonline.com/doi/abs/10.1080/00401706.2026.2702438).
 
-This repository contains the code to reproduce the results presented in the manuscript available at [arxiv](https://arxiv.org/abs/2511.05623) and currently under review. 
+This repository contains the code to reproduce the results presented in the published article.
 
 ## Repository Structure
 
